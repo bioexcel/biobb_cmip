@@ -1,5 +1,4 @@
 """ Common functions for package biobb_cmip.cmip """
-import os
 import re
 import json
 from pathlib import Path
@@ -89,9 +88,10 @@ def write_cmip_pdb(input_pdb_path, output_cmip_pdb_path, charges_list, elements_
             index += 1
 
 
-def get_topology_charges_and_elements(input_topology_path: str) -> tuple[list[float], list[str]]:
-    """Go from a topology (top, psf, prmtop) to the charge and CMIP atom type of each atom."""
-    universe = _load_topology(input_topology_path)
+def get_topology_charges_and_elements(input_topology_path: str, tmp_dir: str) -> tuple[list[float], list[str]]:
+    """Go from a topology (top, psf, prmtop) to the charge and CMIP atom type of each atom; a GROMACS top file
+    is read from a copy in **tmp_dir**."""
+    universe = _load_topology(input_topology_path, tmp_dir)
     two_letter_elements = {"CL": "Cl", "NA": "Na", "ZN": "Zn", "MG": "Mg"}
     elements = []
     for atom in universe.atoms:  # type: ignore
@@ -106,19 +106,16 @@ def get_topology_charges_and_elements(input_topology_path: str) -> tuple[list[fl
     return [round(charge, 4) for charge in universe.atoms.charges], elements  # type: ignore
 
 
-def _load_topology(topology_path: str) -> mda.Universe:
-    """Go from a topology file to an MDAnalysis Universe; a GROMACS top file is read without its force
-    field includes, which MDAnalysis cannot read."""
+def _load_topology(topology_path: str, tmp_dir: str) -> mda.Universe:
+    """Go from a topology file to an MDAnalysis Universe; a GROMACS top file is read from a copy in
+    **tmp_dir** without its force field includes, which MDAnalysis cannot read."""
     if not topology_path.lower().endswith('.top'):
         return mda.Universe(topology_path)
-    # Next to the top file, where its other includes are
-    top_without_ff = fu.create_unique_file_path(Path(topology_path).parent, '.top')
+    top_without_ff = str(Path(tmp_dir, Path(topology_path).name))
     with open(topology_path) as top_file, open(top_without_ff, 'w') as out_file:
         out_file.writelines(line for line in top_file if not re.search(r"\.ff.*\.itp", line))
-    try:
-        return mda.Universe(top_without_ff, topology_format="ITP")
-    finally:
-        os.unlink(top_without_ff)
+    # Its other includes are read from the folder of the top file
+    return mda.Universe(top_without_ff, topology_format="ITP", include_dir=str(Path(topology_path).resolve().parent))
 
 
 def get_pdb_charges_and_elements(input_pdb_path: str, residue_library_path: Optional[str] = None,

@@ -64,7 +64,7 @@ class CmipPrepareStructure(BiobbObject):
             fu.log(f'Reading the charges and atom types of {top_file}', self.out_log, self.global_log)
             with warnings.catch_warnings():
                 warnings.filterwarnings("ignore", category=UserWarning)
-                charges_list, elements_list = get_topology_charges_and_elements(top_file)
+                charges_list, elements_list = get_topology_charges_and_elements(top_file, self.create_tmp_dir())
 
         # Charges and atom types from the CMIP residue library
         else:
