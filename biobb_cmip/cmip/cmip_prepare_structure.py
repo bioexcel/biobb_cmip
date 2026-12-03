@@ -49,17 +49,13 @@ class CmipPrepareStructure(BiobbObject):
     def __init__(self, input_pdb_path: str, output_cmip_pdb_path: str, input_topology_path: Optional[str] = None, properties: Optional[dict] = None, **kwargs) -> None:
         super().__init__(**locals())
 
-    def stage_files(self) -> None:
-        """The block does not use the sandbox: there are no files to stage."""
-
     def run(self) -> None:
         """Execute the :class:`CmipPrepareStructure <cmip.cmip_prepare_structure.CmipPrepareStructure>` object."""
-        # Charges and atom types from the topology
+        # Charges and atom types from the topology, read from the host path (a top file with its includes)
         if self.io_dict['in']['input_topology_path']:
             top_file = self.io_dict['in']['input_topology_path']
             if top_file.lower().endswith(".zip"):
-                top_file = fu.unzip_top(zip_file=top_file, out_log=self.out_log)
-                self.tmp_files.append(str(Path(top_file).parent))
+                top_file = fu.unzip_top(zip_file=top_file, out_log=self.out_log, unique_dir=self.create_tmp_dir())
 
             fu.log(f'Reading the charges and atom types of {top_file}', self.out_log, self.global_log)
             with warnings.catch_warnings():
@@ -71,8 +67,9 @@ class CmipPrepareStructure(BiobbObject):
             charges_list, elements_list = get_pdb_charges_and_elements(
                 self.io_dict['in']['input_pdb_path'], out_log=self.out_log, global_log=self.global_log)
 
+        # Written in the sandbox: launch() copies it to the host
         write_cmip_pdb(self.io_dict['in']['input_pdb_path'],
-                       self.io_dict['out']['output_cmip_pdb_path'],
+                       str(Path(self.stage_io_dict['unique_dir'], self.stage_io_dict['out']['output_cmip_pdb_path'])),
                        charges_list,
                        elements_list)
 
