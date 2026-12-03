@@ -223,7 +223,7 @@ def params_grid(grid_type: str, readgrid: int = 0, perfill: float = 0.8,
 
 
 def params_preset(execution_type: str) -> dict[str, Any]:
-    """Go from an execution type to its preset CMIP params."""
+    """Go from an execution type to its preset CMIP params. ValueError listing the valid types if it is unknown."""
     params_dict: dict[str, Any] = {}
     grid_dict = {}
     probe_grid_dict = {}
@@ -325,6 +325,9 @@ def params_preset(execution_type: str) -> dict[str, Any]:
             'coorfmt': 2,
             'fvdw': 0.8
         }
+    else:
+        raise ValueError(f"Unknown execution_type '{execution_type}', valid types: check_only, mip_pos, mip_neg, mip_neu, "
+                         "solvation, pb_interaction_energy, docking, docking_rst, titration")
 
     return {**params_dict, **grid_dict, **probe_grid_dict}
 
